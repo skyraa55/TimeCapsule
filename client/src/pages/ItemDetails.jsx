@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ArrowLeft, ExternalLink, FileText, Paperclip, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, FileText, Lightbulb, Link2, Paperclip, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Skeleton from '../components/ui/Skeleton';
@@ -27,10 +27,10 @@ export default function ItemDetails() {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(null); // 'delete' | 'purge'
 
-  if (loading && !data) return <div className="space-y-4"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-4 w-1/3" /><Skeleton className="h-64" /></div>;
+  if (loading && !data) return <div className="mx-auto max-w-5xl space-y-4"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-4 w-1/3" /><Skeleton className="h-64" /></div>;
   if (error) {
     return (
-      <div className="card"><ErrorState message={error.status === 404 ? 'This item doesn’t exist, or it isn’t yours.' : error.message} onRetry={error.status === 404 ? undefined : reload} />
+      <div className="card mx-auto max-w-5xl"><ErrorState message={error.status === 404 ? 'This item doesn’t exist, or it isn’t yours.' : error.message} onRetry={error.status === 404 ? undefined : reload} />
         <p className="pb-6 text-center"><Link to="/app/library" className="text-sm font-semibold text-accent-dark hover:underline">Back to library</Link></p></div>
     );
   }
@@ -47,7 +47,7 @@ export default function ItemDetails() {
   };
 
   return (
-    <article className="mx-auto max-w-3xl">
+    <article className="mx-auto max-w-5xl">
       <Link to={trashed ? '/app/trash' : archived ? '/app/archive' : '/app/library'} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
         <ArrowLeft aria-hidden size={16} />Back
       </Link>
@@ -59,59 +59,79 @@ export default function ItemDetails() {
         </div>
       )}
 
-      <header className="mt-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge icon={Icon}>{label}</Badge>
-          {item.category && <Badge tone="accent">{item.category.name}</Badge>}
-          <Badge tone={item.priority === 'high' ? 'danger' : 'neutral'}>{item.priority[0].toUpperCase() + item.priority.slice(1)} priority</Badge>
+      <header className="card mt-4 p-5 sm:p-7">
+        <div className="flex items-start gap-4">
+          <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent-dark sm:grid"><Icon aria-hidden size={26} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge icon={Icon}>{label}</Badge>
+              {item.category && <Badge tone="accent">{item.category.name}</Badge>}
+              <Badge tone={item.priority === 'high' ? 'danger' : 'neutral'}>{item.priority[0].toUpperCase() + item.priority.slice(1)} priority</Badge>
+            </div>
+            <h1 className="mt-3 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{item.title}</h1>
+            {item.description && <p className="mt-2 text-lg text-muted">{item.description}</p>}
+            <p className="mt-3 text-sm text-muted">Saved {formatDate(item.createdAt, tz, WHEN)}{item.updatedAt !== item.createdAt && `, edited ${formatDate(item.updatedAt, tz, WHEN)}`}</p>
+          </div>
         </div>
-        <h1 className="mt-3 text-2xl font-extrabold leading-tight sm:text-3xl">{item.title}</h1>
-        <p className="mt-2 text-sm text-muted">Saved {formatDate(item.createdAt, tz, WHEN)}{item.updatedAt !== item.createdAt && ` · Edited ${formatDate(item.updatedAt, tz, WHEN)}`}</p>
+
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
+          {!trashed && <Button as={Link} to={`/app/items/${item._id}/edit`} icon={Pencil}>Edit</Button>}
+          {item.status === 'active' && <Button variant="secondary" icon={Archive} disabled={busy} onClick={() => run(() => itemsApi.archive(item._id), 'Moved to archive')}>Archive</Button>}
+          {(archived || trashed) && <Button variant="secondary" icon={trashed ? RotateCcw : ArchiveRestore} disabled={busy} onClick={() => run(() => itemsApi.restore(item._id), 'Restored to your library')}>Restore</Button>}
+          {!trashed && <Button variant="ghost" icon={Trash2} disabled={busy} onClick={() => run(() => itemsApi.remove(item._id), 'Moved to recycle bin', () => navigate('/app/library'))}>Move to recycle bin</Button>}
+          {trashed && <Button variant="danger" icon={Trash2} disabled={busy} onClick={() => setConfirm('purge')}>Delete permanently</Button>}
+        </div>
       </header>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {!trashed && <Button as={Link} to={`/app/items/${item._id}/edit`} icon={Pencil}>Edit</Button>}
-        {item.status === 'active' && <Button variant="secondary" icon={Archive} disabled={busy} onClick={() => run(() => itemsApi.archive(item._id), 'Moved to archive')}>Archive</Button>}
-        {(archived || trashed) && <Button variant="secondary" icon={trashed ? RotateCcw : ArchiveRestore} disabled={busy} onClick={() => run(() => itemsApi.restore(item._id), 'Restored to your library')}>Restore</Button>}
-        {!trashed && <Button variant="ghost" icon={Trash2} disabled={busy} onClick={() => run(() => itemsApi.remove(item._id), 'Moved to recycle bin', () => navigate('/app/library'))}>Move to recycle bin</Button>}
-        {trashed && <Button variant="danger" icon={Trash2} disabled={busy} onClick={() => setConfirm('purge')}>Delete permanently</Button>}
-      </div>
+      <div className={`mt-5 grid items-start gap-5 ${item.tags.length || item.attachments.length || item.personalContext ? 'lg:grid-cols-[minmax(0,1fr)_19rem]' : ''}`}>
+        <div className="min-w-0 space-y-5">
+          {item.url && (
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="card group flex items-center gap-3 p-4 text-sm font-semibold text-accent-dark hover:bg-canvas">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft"><Link2 aria-hidden size={18} /></span>
+              <span className="min-w-0 flex-1 truncate">{item.url}</span>
+              <ArrowUpRight aria-hidden size={18} className="shrink-0" />
+            </a>
+          )}
+          <div className="card min-h-40 p-5 sm:p-7">
+            {item.content ? <SafeHtml html={item.content} /> : <p className="text-sm text-muted">No notes on this item yet.</p>}
+          </div>
+        </div>
 
-      <div className="mt-6 space-y-5">
-        {item.url && (
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="card flex items-center gap-3 p-4 text-sm font-semibold text-accent-dark hover:bg-canvas">
-            <ExternalLink aria-hidden size={18} /><span className="truncate">{item.url}</span>
-          </a>
-        )}
-        {item.description && <p className="text-lg text-muted">{item.description}</p>}
-        {item.content ? <div className="card p-5 sm:p-6"><SafeHtml html={item.content} /></div> : !item.description && !item.url && <p className="text-sm text-muted">No notes on this item yet.</p>}
+        {(item.tags.length > 0 || item.attachments.length > 0 || item.personalContext) && (
+          <aside className="min-w-0 space-y-5">
+            {item.personalContext && (
+              <section className="card p-5">
+                <h2 className="flex items-center gap-2 font-bold"><Lightbulb aria-hidden size={16} />Why you saved it</h2>
+                <p className="mt-2 break-words text-sm text-muted">{item.personalContext}</p>
+              </section>
+            )}
 
-        {item.personalContext && (
-          <section className="rounded-xl border border-line bg-surface p-4">
-            <h2 className="text-sm font-bold">Why you saved it</h2>
-            <p className="mt-1 text-sm text-muted">{item.personalContext}</p>
-          </section>
-        )}
+            {item.tags.length > 0 && (
+              <section aria-labelledby="tags-title" className="card p-5">
+                <h2 id="tags-title" className="font-bold">Tags</h2>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {item.tags.map((t) => <Link key={t} to={`/app/library?tags=${encodeURIComponent(t)}`}><Badge tone="accent">#{t}</Badge></Link>)}
+                </div>
+              </section>
+            )}
 
-        {item.tags.length > 0 && (
-          <section aria-label="Tags" className="flex flex-wrap gap-1.5">
-            {item.tags.map((t) => <Link key={t} to={`/app/library?tags=${encodeURIComponent(t)}`}><Badge tone="accent">#{t}</Badge></Link>)}
-          </section>
-        )}
-
-        {item.attachments.length > 0 && (
-          <section aria-labelledby="att-title" className="card p-5">
-            <h2 id="att-title" className="flex items-center gap-2 font-bold"><Paperclip aria-hidden size={16} />Attachments</h2>
-            <ul className="mt-3 divide-y divide-line">
-              {item.attachments.map((a) => (
-                <li key={a._id} className="flex items-center gap-3 py-2.5 text-sm">
-                  <FileText aria-hidden size={16} className="shrink-0 text-muted" />
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate font-semibold text-accent-dark hover:underline">{a.name}</a>
-                  <span className="shrink-0 text-muted">{formatBytes(a.size)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+            {item.attachments.length > 0 && (
+              <section aria-labelledby="att-title" className="card p-5">
+                <h2 id="att-title" className="flex items-center gap-2 font-bold"><Paperclip aria-hidden size={16} />Attachments</h2>
+                <ul className="mt-3 space-y-2">
+                  {item.attachments.map((a) => (
+                    <li key={a._id}>
+                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 rounded-xl border border-line px-3 py-2 text-sm hover:border-accent hover:bg-accent-soft">
+                        <FileText aria-hidden size={16} className="shrink-0 text-muted" />
+                        <span className="min-w-0 flex-1 truncate font-semibold text-accent-dark">{a.name}</span>
+                        <span className="shrink-0 text-muted">{formatBytes(a.size)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
         )}
       </div>
 
