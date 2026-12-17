@@ -278,7 +278,7 @@ All responses use `{ success, data, meta? }`. Protected routes need `Authorizati
 |---|---|
 | ![Landing page](docs/screenshots/01-landing.png) **Landing page** | ![Dashboard](docs/screenshots/02-dashboard.png) **Dashboard with Daily Rediscovery** |
 | ![Library](docs/screenshots/03-library.png) **Library: search, filters, pagination** | ![Item form](docs/screenshots/04-item-form.png) **Create/edit item with rich text** |
-| ![Item details](docs/screenshots/05-archive) **Archieved Details** | ![Categories and tags](docs/screenshots/06-settings.png) **Settings of an user details** |
+| ![Item details](docs/screenshots/05-archive.png) **Archieved Details** | ![Categories and tags](docs/screenshots/06-settings.png) **Settings of an user details** |
 **Test results** |
 
 **Short demo video:** `<link to a 2–3 minute screen recording>`
