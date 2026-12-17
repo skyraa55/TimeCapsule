@@ -2,138 +2,339 @@
 
 > *Don't just save information. Remember it at the right time.*
 
-A MERN personal knowledge manager built around **time-based resurfacing**: capture notes, links and ideas, then get them back in front of you when they matter.
+**Repository:** `https://github.com/skyraa55/TimeCapsule` &nbsp;|&nbsp; **Demo video:** `<link>` &nbsp;|&nbsp; **Author:** Gowthami Ekambaram
 
-**Status: Phases 1-4 of 8 complete.** Working today: sign-up/login/password reset, Quick Capture and a full rich-text editor, My Library with search/filters/sorting/pagination, item details and editing, file attachments, archive and recycle bin, categories and tags management, and a dashboard with live stats and Daily Rediscovery. Reminders, the Review Queue, Memory Rewind, Capsules, the Knowledge Graph and full analytics arrive in later phases (see the [roadmap](#roadmap)). Sidebar links are added in the same phase their page is built, so nothing in the UI is a dead end.
+---
 
-## Quick start
+## 1. Project name and description
 
-Requires Node 18+ and a MongoDB (Atlas free tier or local).
+**TimeCapsule** is a full-stack personal knowledge manager built with the MERN stack.
+
+**The problem it solves.** People save useful articles, notes, links and ideas, then never look at them again. Their knowledge ends up scattered and forgotten. Ordinary note apps store things well but never bring them back.
+
+**What TimeCapsule does differently.** It is a private, searchable library with a *rediscovery* feature at its centre: every day it brings back a few older items you have not looked at in a while, and it opens each one with how long ago you saved it (for example, *"You saved this 6 weeks ago"*).
+
+**Core user workflow**
+
+1. Sign up and log in.
+2. Capture something in seconds (a title is enough) or write a full item with rich text, tags, a category and attachments.
+3. Find it again with search, filters and sorting.
+4. Open your dashboard each day to see what to revisit.
+5. Archive what you no longer need, or move it to a recycle bin you can restore from.
+
+
+
+---
+
+## 2. Features and functionality
+
+**Accounts and security**
+- Register, log in and log out with JWT authentication and bcrypt-hashed passwords.
+- Profile and preferences (name, timezone, daily rediscovery on/off).
+- Change password; forgot/reset password flow (see limitations about email delivery).
+- Logging out or changing a password revokes older tokens.
+- Every user can only ever see their own data.
+
+**Capture**
+- Quick Capture dialog, openable from anywhere, that needs only a title, some text or a link.
+- Full create/edit form with a rich-text editor (bold, italic, headings, lists, quotes, code, links).
+- Item types: note, link, idea, article, document. Priority, category, tags and a "why I saved this" context field.
+- File attachments (PDF, PNG, JPG, GIF, WebP, plain text; up to 5 MB each, 5 per item).
+
+**Find and organise**
+- Library with text search (title, description and notes), filters (type, category, priority, tag), sorting and pagination.
+- Search text, filters and page number are kept in the URL, so a filtered view can be bookmarked and shared.
+- Top-bar search from any page, with `/` as a keyboard shortcut.
+- Categories (with colours) and tags: add, rename, merge, delete, with item counts.
+
+**Lifecycle**
+- Item details page and edit page.
+- Archive and restore.
+- Recycle bin: soft delete, restore, and permanent delete (always asks for confirmation).
+
+**Daily Rediscovery**
+- Up to three items each day, preferring older and never-reviewed items.
+- The same items stay all day (reloading does not reshuffle them) and rotate the next day, based on the user's own timezone.
+- "Hide for a week" per item.
+
+**Dashboard**
+- Statistics, Daily Rediscovery, recently captured items and a weekly saved/reviewed chart.
+- Loading skeletons, empty states, error states with retry, and toast notifications.
+- Responsive layout with a collapsible sidebar and a mobile drawer.
+
+### Planned work (not implemented yet)
+
+The database models already exist, but there are no endpoints or screens for these yet:
+
+| Feature | Status |
+|---|---|
+| Scheduled reminders, recurring reminders, in-app notifications (node-cron) | Not implemented |
+| Review queue (Easy / Difficult / Forgotten with intervals) | Not implemented |
+| Memory Rewind timeline | Not implemented |
+| Knowledge connections and graph (React Flow) | Not implemented |
+| Capsules locked until a future date | Not implemented |
+| Advanced analytics (category distribution, completion rate over time) | Not implemented |
+
+---
+
+## 3. Technologies used
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite, JavaScript, Tailwind CSS 3, React Router, Axios, Framer Motion, Lucide React, Recharts, TipTap (rich text), DOMPurify |
+| Backend | Node.js, Express 4, REST APIs, JWT (`jsonwebtoken`), `bcryptjs`, `express-validator`, `helmet`, `cors`, `express-rate-limit`, `multer`, `sanitize-html`, `morgan` |
+| Database | MongoDB with Mongoose 8 (MongoDB Atlas or local) |
+| File storage | Cloudinary (optional; uploads are disabled cleanly if not configured) |
+| Testing | Jest and Supertest (API), Vitest and React Testing Library (UI) |
+| Tooling | Code0 VS Code extension and Claude (see section 8), Git and GitHub |
+
+JavaScript is used throughout; there is no TypeScript.
+
+---
+
+## 4. Application architecture
+
+```
+Browser (React SPA)
+   │  Axios, adds "Authorization: Bearer <JWT>"
+   ▼
+Express app  ─ helmet · CORS allow-list · JSON body limit · rate limiting
+   │
+   ├─ routes/        URL → handler mapping
+   ├─ middleware/    auth (verify JWT, load user), validate, error handler
+   ├─ validators/    express-validator rules per endpoint
+   ├─ controllers/   thin HTTP layer: read request, call service, send response
+   ├─ services/      business logic (items, rediscovery, analytics, uploads)
+   └─ models/        Mongoose schemas, indexes, ownership fields
+   │
+   ▼
+MongoDB (every personal document stores its `owner`)        Cloudinary (attachments)
+```
+
+**Folder structure**
+
+```
+timecapsule/
+├── server/
+│   ├── src/
+│   │   ├── config/        environment validation, database connection
+│   │   ├── models/        User, KnowledgeItem, Category, Tag, Reminder, Review,
+│   │   │                  Capsule, Notification, ActivityLog
+│   │   ├── controllers/   auth, item, category/tag, analytics, admin
+│   │   ├── services/      item, rediscovery, analytics, activity, upload
+│   │   ├── validators/    request validation rules
+│   │   ├── middleware/    auth, validate, errorHandler, rateLimiters, upload
+│   │   ├── routes/        route tables
+│   │   ├── utils/         ApiError, asyncHandler, response helpers, time, fileType, seed
+│   │   ├── app.js         Express app (exported for tests)
+│   │   └── server.js      starts the server
+│   └── tests/             Jest + Supertest suites
+└── client/
+    ├── src/
+    │   ├── components/    ui/ (Button, Field, Modal…), dashboard/, Sidebar, QuickCaptureModal…
+    │   ├── pages/         Landing, Login, Register, Dashboard, Library, ItemDetails, ItemForm,
+    │   │                  Organize, Settings…
+    │   ├── layouts/       AuthLayout, AppLayout
+    │   ├── context/       AuthContext, ToastContext
+    │   ├── services/      api.js (Axios instance), endpoints.js
+    │   ├── hooks/         useFetch
+    │   ├── utils/         date, validation, formatting helpers
+    │   └── constants/     navigation, item types
+    └── tests/             Vitest + React Testing Library suites
+```
+
+**Key design decisions**
+
+- **Ownership is enforced on the server.** The user id always comes from the verified JWT, never from the request body. Every query is filtered by owner. A missing item and someone else's item both return `404`, so ids cannot be probed.
+- **Consistent API shape.** Success: `{ success: true, data, meta? }`. Failure: `{ success: false, message, errors? }`, produced by one central error handler.
+- **Validation twice.** The client gives instant feedback; the server is the source of truth.
+- **Dates are stored in UTC.** They are shown in the user's own timezone, which also decides what "today" means for rediscovery and the weekly chart.
+- **Rich text is sanitised twice:** on the server when saved, and again in the browser when displayed (links are forced to open safely).
+- **File type is read from the file's bytes,** not from its name or browser-supplied type. SVG, HTML and XML are refused because they can carry scripts.
+- **Lists stay light.** List responses omit the large `content` field; the detail endpoint returns it.
+- **Code-splitting.** Heavy libraries (charts, editor) load only on the pages that need them.
+
+---
+
+## 5. Setup and installation
+
+**Prerequisites**
+- Node.js 20.19 or newer (22 LTS recommended) and npm
+- A MongoDB database: a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster, or a local MongoDB
+- *(Optional)* a free [Cloudinary](https://cloudinary.com) account for file uploads
+
+**1. Clone the repository**
 
 ```bash
-# 1. API
-cd server
-cp .env.example .env        # set MONGODB_URI and JWT_SECRET
-npm install
-npm run seed                # optional demo data: demo@timecapsule.app / Demo12345
-npm run dev                 # http://localhost:5000/api/health
+git clone https://github.com/skyraa55/TimeCapsule
+cd timecapsule
+```
 
-# 2. Client (new terminal)
-cd client
+**2. Configure and install the backend**
+
+```bash
+cd server
 cp .env.example .env
 npm install
-npm run dev                 # http://localhost:5173
 ```
 
-## Testing
+Edit `server/.env`:
+
+| Variable | Required | Description |
+|---|---|---|
+| `MONGODB_URI` | Yes | Connection string, e.g. `mongodb+srv://user:pass@cluster.mongodb.net/timecapsule` |
+| `JWT_SECRET` | Yes | Long random string (16+ characters). Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `JWT_EXPIRES_IN` | No | Token lifetime, default `7d` |
+| `PORT` | No | API port, default `5000` |
+| `CLIENT_URL` | No | Allowed browser origin(s), default `http://localhost:5173` |
+| `SEARCH_MODE` | No | `regex` (default, works everywhere) or `text` (MongoDB `$text` index) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | No | Enable file uploads. Without them, uploads return `503` and everything else works |
+
+On MongoDB Atlas, add your IP address under **Network Access**, or the connection will be refused.
+
+**3. Configure and install the frontend**
+
+```bash
+cd ../client
+cp .env.example .env     # leave VITE_API_URL empty in development
+npm install
+```
+
+---
+
+## 6. Running the application
+
+Open two terminals.
+
+**Terminal 1: API**
 
 ```bash
 cd server
-npm test                                            # starts mongodb-memory-server (downloads MongoDB once)
-MONGODB_URI_TEST=mongodb://127.0.0.1:27017/tc_test npm test   # or use any MongoDB you already run
-
-cd client && npm test
+npm run seed     # optional: creates a demo account with sample items
+npm run dev      # prints "MongoDB connected" and "listening on :5000"
 ```
 
-Frontend suites (Vitest + Testing Library): date/validation utilities, route guards, login/register flows, Quick Capture, dashboard states, the library (search, filters, sorting, pagination, archive/restore/permanent delete), item details (including XSS-safe rendering), the item form (validation, queued uploads, edit), categories/tags management, the tag input, the real TipTap editor, and the top-bar search.
+**Terminal 2: frontend**
 
-Backend suites: `auth` (registration, login, NoSQL-injection, logout revocation, profile, password reset), `items` (CRUD, fast capture, XSS sanitising, tags, archive/restore/recycle bin, search, filters, sort, pagination), `security` (401s on every protected route, cross-user isolation, admin boundary, error shapes), `categories`, `dashboard` (timezone-aware days, daily rediscovery rules, analytics), `attachments` (file-type sniffing, limits, ownership, cleanup), `organize` (tag rename/merge/delete, light list responses).
-
-## Architecture
-
-```
-server/src
-  config/       env validation, MongoDB connection
-  models/       User, KnowledgeItem, Category, Tag, Reminder, Review, Capsule, Notification, ActivityLog
-  controllers/  thin HTTP handlers
-  services/     business logic (items, activity log)
-  validators/   express-validator chains
-  middleware/   auth (protect/restrictTo), validate, errorHandler, rateLimiters
-  routes/       route tables
-  jobs/         node-cron jobs (Phase 5)
-  utils/        ApiError, asyncHandler, response, pagination, token, mailer, seed
-client/src
-  components/   ui/ (Button, Field, Modal, Badge, Skeleton, EmptyState, ErrorState, Logo), dashboard/, Sidebar, QuickCaptureModal
-  pages/        Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, Library (also Archive + Recycle bin),
-                ItemDetails, ItemForm (create + edit), Organize (categories + tags), Settings, NotFound
-  layouts/      AuthLayout, AppLayout (collapsible sidebar, mobile drawer, top bar)
-  context/      AuthContext (session + 401 handling), ToastContext
-  services/     api.js (Axios, auth header, error normalising), endpoints.js
-  hooks/ utils/ constants/   useFetch, date + validation helpers, nav and item-type config
+```bash
+cd client
+npm run dev
 ```
 
-### Design decisions
-- Tokens from the brief live in `tailwind.config.js` (canvas `#F8F7F3`, ink `#20243A`, accent `#8174D9`); typeface is Manrope.
-- Daily Rediscovery is the product's signature moment: each card leads with *"You saved this 6 weeks ago"*. Everything else stays quiet.
-- Dates are stored in UTC. The user's timezone (detected at sign-up, editable in Settings) decides what "today" means for rediscovery and for the weekly chart.
-- Accessibility: labelled fields with `aria-invalid`/`aria-describedby`, focus-trapped dialogs, skip link, visible focus rings, `prefers-reduced-motion` honoured, mobile drawer navigation.
-- Authenticated pages are code-split so the landing and login bundles stay small; the rich-text editor only loads on the create/edit page.
-- Search text, filters, sort and page number live in the URL, so a filtered Library view can be bookmarked, shared and used with the Back button. Moving an item to the recycle bin happens immediately because it is reversible; permanent deletion always asks first.
+Open **http://localhost:5173**.
 
-### Security decisions
-- `owner` always comes from the verified JWT, never from the request body. Every query is filtered by owner; a foreign or missing id both return **404** so ids can't be probed.
-- Passwords hashed with bcrypt; `password` is `select:false` and stripped in `toJSON`.
-- Logout and password changes bump `tokenVersion`, which revokes all earlier JWTs.
-- Login and forgot-password give identical answers for unknown and known emails.
-- Roles cannot be set via the API. The admin role only sees aggregate counts (`/api/admin/stats`), never user content.
-- Rich-text `content` is sanitised server-side (`sanitize-html`) when saved and again in the browser (DOMPurify) when rendered, where every link is forced to `rel="noopener noreferrer"`; regex search input is escaped; helmet, CORS allow-list, auth rate limiting and a 1 MB body limit are enabled.
+- Click **Get started** to register a new account, **or**
+- if you ran the seed, log in with `demo@timecapsule.app` / `Demo12345` (8 sample items included).
 
-## API (implemented so far)
+The landing page is public; everything under `/app` requires login. The Vite dev server proxies `/api` to the backend, so no extra CORS setup is needed.
 
-All responses: `{ success: true, data, meta? }` or `{ success: false, message, errors? }`. Send `Authorization: Bearer <token>`.
+**Running the tests**
 
-| Method | Route | Notes |
+```bash
+cd server
+npm test                                                       # starts an in-memory MongoDB
+MONGODB_URI_TEST=mongodb://127.0.0.1:27017/tc_test npm test    # or use a MongoDB you already run
+
+cd ../client
+npm test
+```
+
+| Suite | Tests | Covers |
 |---|---|---|
-| POST | `/api/auth/register` | name, email, password (8+ chars, letter + number). Creates 4 default categories |
-| POST | `/api/auth/login` | returns `{ user, token }` |
-| GET | `/api/auth/me` | |
-| POST | `/api/auth/logout` | revokes existing tokens |
-| PUT | `/api/auth/profile` | name, preferences (timezone, theme, dailyRediscovery, defaultReminderTime) |
-| PUT | `/api/auth/password` | currentPassword, newPassword |
-| POST | `/api/auth/forgot-password` · `/reset-password` | see limitations |
-| GET | `/api/items` | `page, limit, type, priority, category, tags=a,b, status=active\|archived\|deleted, sort, from, to, q` |
-| GET | `/api/items/search?q=` | same filters, `q` required |
-| POST | `/api/items` | only one of title / content / url required |
-| GET/PUT | `/api/items/:id` | |
-| PATCH | `/api/items/:id/archive` · `/restore` | restore works from archive or recycle bin |
-| DELETE | `/api/items/:id` | moves to recycle bin; `?permanent=true` deletes for good |
-| GET/POST/PUT/DELETE | `/api/categories` | deleting a category un-categorises its items |
-| POST | `/api/items/:id/attachments` | multipart field `file`; PDF/PNG/JPG/GIF/WebP/plain text, 5 MB, 5 per item. Type is verified from the file's bytes, not its name |
-| DELETE | `/api/items/:id/attachments/:attachmentId` | also deletes the stored file |
-| GET | `/api/tags` | with usage counts |
-| PUT | `/api/tags/:id` | rename across all items; renaming onto an existing tag merges them |
-| DELETE | `/api/tags/:id` | removes the tag from all items |
-| GET | `/api/items/rediscover` | up to 3 items for today: never-reviewed and oldest first; the set is stable for the user's local day and rotates tomorrow |
-| PATCH | `/api/items/:id/dismiss` | hide an item from rediscovery for 7 days |
-| GET | `/api/analytics/overview` | totals, reviewed, waiting for review, completion rate |
-| GET | `/api/analytics/activity?days=7` | saved/reviewed per local day, empty days included |
-| GET | `/api/admin/stats` | admin only, counts only |
+| Backend (Jest + Supertest) | 95 | Registration and login, NoSQL-injection attempt, logout revocation, password reset, unauthorised access on every protected route, cross-user isolation, item CRUD, fast capture, search, filters, sorting, pagination, archive/restore/recycle bin, tag rename/merge/delete, rediscovery rules, timezone-aware analytics, file validation and limits, error handling |
+| Frontend (Vitest + Testing Library) | 79 | Route guards, login/register flows, Quick Capture, dashboard states (loaded, empty, error), library filters, search and pagination, item details (including unsafe-content rendering), create/edit form and uploads, categories and tags management, the rich-text editor, tag input, top-bar search |
 
-Reminders, reviews, timeline, connections, capsules, notifications and analytics endpoints arrive in later phases.
+**API overview**
 
-## File uploads (Cloudinary)
-Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in `server/.env`. Without them the API answers uploads with `503 File uploads are not configured` and everything else works normally.
-- Files are validated on the server by reading their first bytes; the browser's claimed type and the file extension are ignored. SVG, HTML and XML are refused because browsers can run script from them.
-- Files are stored under `timecapsule/<userId>/` and removed when you delete the attachment or permanently delete the item.
+All responses use `{ success, data, meta? }`. Protected routes need `Authorization: Bearer <token>`.
 
-## Known limitations
-- **Cloudinary has not been exercised against a real account.** The upload service is covered by tests with the provider replaced by a fake, which verifies our validation, ownership and bookkeeping but not Cloudinary itself. Do one manual upload with your keys before demoing.
-- Uploaded files are served from Cloudinary's public CDN URLs. They are unguessable but not access-controlled; use Cloudinary "authenticated" delivery if files must be strictly private.
-- Tags remain (with 0 items) after the last item using them is permanently deleted; delete them from the Categories & tags page.
-- The Library's "Reminder date" sort is wired to the API but has no visible effect until reminders exist (Phase 5).
-- The top-bar search jumps to the library with your query; it does not show live suggestions.
-- The JWT is kept in `localStorage` (simple and works across origins). That trades some XSS exposure for simplicity; the app sanitises rich text and escapes everything it renders, but an httpOnly-cookie session would be the next hardening step.
-- The notification bell and Due Today / Upcoming reminders on the dashboard arrive in Phase 5 with the reminder engine. Rediscovery cards currently offer "Hide for a week"; Review and Reschedule arrive with Phases 5-6.
-- **Password-reset email is not delivered.** The flow (hashed single-use token, 30-minute expiry, session revocation) is implemented and tested, but no SMTP provider is wired in. In development the reset link prints to the server console (`utils/mailer.js` is the single place to plug a provider in).
-- **Search** uses escaped case-insensitive matching by default so it works on any MongoDB. Set `SEARCH_MODE=text` on Atlas for ranked `$text` search; that path is not covered by the automated tests.
-- **Transactions** are not used yet; multi-document operations are ordered so a failure leaves consistent data. They will be added in Phase 5/7 where atomicity matters (reminder claiming, symmetric connections).
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` · `/login` · `/logout` | Account and session |
+| GET | `/api/auth/me` | Current user |
+| PUT | `/api/auth/profile` · `/password` | Profile, preferences, password |
+| POST | `/api/auth/forgot-password` · `/reset-password` | Password reset |
+| GET | `/api/items` | List with `page, limit, type, priority, category, tags, status, sort, from, to, q` |
+| GET | `/api/items/search?q=` | Search (same filters) |
+| POST | `/api/items` | Create (only one of title, content or url is required) |
+| GET / PUT | `/api/items/:id` | Read, update |
+| PATCH | `/api/items/:id/archive` · `/restore` | Archive; restore from archive or bin |
+| DELETE | `/api/items/:id` | Recycle bin; add `?permanent=true` to delete for good |
+| POST / DELETE | `/api/items/:id/attachments[/:attachmentId]` | Upload (multipart field `file`) / remove |
+| GET | `/api/items/rediscover` | Today's rediscovery set |
+| PATCH | `/api/items/:id/dismiss` | Hide from rediscovery for 7 days |
+| GET / POST / PUT / DELETE | `/api/categories` | Categories |
+| GET / PUT / DELETE | `/api/tags` | Tags (rename merges into an existing tag) |
+| GET | `/api/analytics/overview` · `/activity?days=7` | Dashboard statistics |
+| GET | `/api/admin/stats` | Admin only; counts only, never user content |
 
-## Roadmap
-1. ✅ Scaffold, config, MongoDB connection, health route
-2. ✅ Auth, models, validators, core item APIs, tests
-3. ✅ Design system, layouts, sidebar, auth pages, dashboard, settings
-4. ✅ Capture, library, search, item pages, rich text, uploads, archive/bin, categories & tags
-5. ⬜ Reminders, cron engine, notifications
-6. ⬜ Review queue, Memory Rewind, Capsules
-7. ⬜ Knowledge graph, analytics
-8. ⬜ Full test pass, README polish, Code0 section
+---
+
+## 7. Screenshots
+
+> Replace these placeholders with your own screenshots before submitting. Save the images in `docs/screenshots/`.
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/01-landing.png) **Landing page** | ![Dashboard](docs/screenshots/02-dashboard.png) **Dashboard with Daily Rediscovery** |
+| ![Library](docs/screenshots/03-library.png) **Library: search, filters, pagination** | ![Item form](docs/screenshots/04-item-form.png) **Create/edit item with rich text** |
+| ![Item details](docs/screenshots/05-item-details.png) **Item details** | ![Categories and tags](docs/screenshots/06-organize.png) **Categories and tags** |
+| ![Mobile view](docs/screenshots/07-mobile.png) **Mobile layout** | ![Tests passing](docs/screenshots/08-tests.png) **Test results** |
+
+**Short demo video:** `<link to a 2–3 minute screen recording>`
+
+---
+
+## 8. AI development experience
+
+I used AI tools during this project. This section describes honestly what each one did and what I verified myself.
+
+### Overview
+
+
+- **Code0 (VS Code extension).**I wrote a detailed product specification (features, pages, API routes, data models, security and testing requirements). I used Claude to generate the initial architecture, the backend, the frontend and the first set of tests, working in phases and running tests after each one.
+
+
+
+
+| | |
+|---|---|
+| **What I asked Code0** | `[I shared my TimeCapsule MERN application code and deployment errors, asking Code0 to identify the root cause of backend deployment and CORS issues, check my API route configuration, and suggest the necessary fixes.]` |
+| **How Code0 helped** | `[Code0 helped me understand the deployment configuration, identify potential backend entry-point issues, debug CORS configuration, and understand the mismatch between frontend API requests and backend routes. It also suggested changes to environment variables and API endpoints.]` |
+| **What I independently verified** | `[I reviewed the suggested changes against my actual Express server configuration, checked my route mounting and environment variables, examined Vercel deployment logs, and inspected browser network requests to understand the failing API calls.]` |
+| **Outcome** | `[I gained a better understanding of deploying a MERN application, configuring frontend-backend communication, handling CORS preflight requests, and debugging production-specific issues. I could narrow down the deployment problems and identify the configurations that needed correction.]` |
+
+
+
+### What I understand and can explain
+
+I can walk through: how a request travels from a React page through Axios, the Express middleware, a controller and a service to MongoDB; how JWT authentication and ownership checks protect each user's data; how the rediscovery algorithm picks items and keeps them stable for the day; how file uploads are validated before they reach Cloudinary; and how each test suite verifies these behaviours.
+
+---
+
+## 9. Testing, debugging and known limitations
+
+**Bugs found and fixed during development**
+
+- A file-type check that would have accepted an SVG disguised as a text file. Markup files are now rejected, with tests.
+- Links in rendered notes did not force safe `rel`/`target` attributes. They are now enforced, with a test.
+- A dependency update broke the HTML sanitiser under Jest; the version is pinned.
+- Rediscovery had to stay stable within a day while still rotating the next day, which required timezone-aware "start of day" logic. This is covered by tests.
+
+**Known limitations**
+
+- **Reminders, review queue, Memory Rewind, knowledge graph, capsules and advanced analytics are not implemented** (see *Planned work*).
+- **Password-reset emails are not delivered.** The flow (single-use hashed token, 30-minute expiry, session revocation) is implemented and tested, but no email provider is connected. In development the reset link prints to the server console; `server/src/utils/mailer.js` is the one place to add a provider.
+- **Cloudinary uploads were not tested against a real account.** Validation, limits, ownership and clean-up are tested with a replaced provider. Uploaded files are served from public, unguessable Cloudinary URLs; they are not access-controlled.
+- **Search** uses case-insensitive matching by default so it works on any MongoDB. `SEARCH_MODE=text` enables ranked full-text search on Atlas; that path is not covered by automated tests.
+- **The JWT is stored in `localStorage`.** This is simple but carries some XSS exposure. An httpOnly cookie would be the next hardening step.
+- **No database transactions yet.** They are planned for the reminder engine and symmetric connections.
+- The "Reminder date" sort option exists but has no visible effect until reminders are built.
+- Tags with no remaining items stay in the tag list until deleted on the Categories & tags page.
+- The UI has been checked through automated tests and manual use, but has not been audited with an accessibility tool or across many browsers.
+
+---
+
+## Author
+
+**Gowthami Ekambaram**, Software Developer Intern assessment for Frigga Cloud.
