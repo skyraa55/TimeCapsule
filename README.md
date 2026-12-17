@@ -1,9 +1,7 @@
 # TimeCapsule
 
 > *Don't just save information. Remember it at the right time.*
-
-**Repository:** `https://github.com/skyraa55/TimeCapsule` &nbsp;|&nbsp; **Demo video:** `<link>` &nbsp;|&nbsp; **Author:** Gowthami Ekambaram
-
+**Repository:** <https://github.com/skyraa55/TimeCapsule> &nbsp;|&nbsp; **Author:** Gowthami Ekambaram
 ---
 
 ## 1. Project name and description
@@ -304,6 +302,34 @@ I used AI tools during this project. This section describes honestly what each o
 | **What I independently verified** | `[I reviewed the suggested changes against my actual Express server configuration, checked my route mounting and environment variables, examined Vercel deployment logs, and inspected browser network requests to understand the failing API calls.]` |
 | **Outcome** | `[I gained a better understanding of deploying a MERN application, configuring frontend-backend communication, handling CORS preflight requests, and debugging production-specific issues. I could narrow down the deployment problems and identify the configurations that needed correction.]` |
 
+
+### 4 specific tasks where I used Code0
+
+I used Code0 to add the following features during development.
+
+#### Task 1: Accounts and security
+- Register, log in and log out with JWT authentication and bcrypt-hashed passwords.
+- Profile and preferences (name, timezone, daily rediscovery on/off).
+- Change password; forgot/reset password flow (see limitations about email delivery).
+- Logging out or changing a password revokes older tokens.
+- Every user can only ever see their own data.
+
+#### Task 2: Capture
+- Quick Capture dialog, openable from anywhere, that needs only a title, some text or a link.
+- Full create/edit form with a rich-text editor (bold, italic, headings, lists, quotes, code, links).
+- Item types: note, link, idea, article, document. Priority, category, tags and a "why I saved this" context field.
+- File attachments (PDF, PNG, JPG, GIF, WebP, plain text; up to 5 MB each, 5 per item).
+
+#### Task 3: Find and organise
+- Library with text search (title, description and notes), filters (type, category, priority, tag), sorting and pagination.
+- Search text, filters and page number are kept in the URL, so a filtered view can be bookmarked and shared.
+- Top-bar search from any page, with `/` as a keyboard shortcut.
+- Categories (with colours) and tags: add, rename, merge, delete, with item counts.
+
+#### Task 4: Lifecycle
+- Item details page and edit page.
+- Archive and restore.
+- Recycle bin: soft delete, restore, and permanent delete (always asks for confirmation).
 
 
 ### What I understand and can explain
